@@ -47,6 +47,14 @@ class Accounts
             : 'https://cdn.discordapp.com/embed/avatars/' . (((int) $account->discord_id >> 22) % 6) . '.png';
     }
 
+    /** WHMCS 的資料庫連線存不了表情符號，會變成問號，因此先移除。 */
+    public static function plain(string $text): string
+    {
+        $text = preg_replace('/[\x{10000}-\x{10FFFF}\x{200D}\x{FE0F}]/u', '', $text) ?? '';
+
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+    }
+
     private static function avatarHash($hash): string
     {
         return is_string($hash) && preg_match('/^(a_)?[0-9a-f]{32}$/D', $hash) ? $hash : '';
@@ -70,7 +78,7 @@ class Accounts
             self::unlink($clientId);
             $old = null;
         }
-        $name = [mb_substr((string) ($user['username'] ?? ''), 0, 64), mb_substr((string) ($user['global_name'] ?? ''), 0, 64), self::avatarHash($user['avatar'] ?? ''), $userId];
+        $name = [mb_substr((string) ($user['username'] ?? ''), 0, 64), mb_substr(self::plain((string) ($user['global_name'] ?? '')), 0, 64), self::avatarHash($user['avatar'] ?? ''), $userId];
         $db = Capsule::connection();
         if ($old) {
             $db->update('UPDATE ' . self::TABLE . ' SET username = ?, display_name = ?, avatar = ?, user_id = ?, next_sync = 0, attempts = 0 WHERE client_id = ?', [...$name, $clientId]);
@@ -145,6 +153,8 @@ class Accounts
         }
         self::$scheduled = true;
         register_shutdown_function(static function (): void {
+            // 先關閉工作階段，否則使用者的下一頁會等到這裡結束。
+            session_write_close();
             foreach (['litespeed_finish_request', 'fastcgi_finish_request'] as $finish) {
                 if (function_exists($finish)) {
                     $finish();
@@ -222,7 +232,7 @@ class Accounts
         }
 
         $account->username = mb_substr((string) ($member['user']['username'] ?? $account->username), 0, 64);
-        $account->display_name = mb_substr((string) ($member['user']['global_name'] ?? ''), 0, 64);
+        $account->display_name = mb_substr(self::plain((string) ($member['user']['global_name'] ?? '')), 0, 64);
         $account->avatar = self::avatarHash($member['user']['avatar'] ?? '');
         $current = (array) ($member['roles'] ?? []);
         $desired = self::desiredRoles((int) $account->client_id);

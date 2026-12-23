@@ -98,7 +98,8 @@ class OAuth
         if ((string) $row->second_factor !== '') {
             return [false, '你的帳號已開啟兩步驟驗證，請使用 Email 和密碼登入。'];
         }
-        $result = \localAPI('CreateSsoToken', ['client_id' => (int) $account->client_id, 'user_id' => (int) $account->user_id, 'destination' => 'clientarea:homepage']);
+        // 不指定 destination 時會進會員中心首頁。
+        $result = \localAPI('CreateSsoToken', ['client_id' => (int) $account->client_id, 'user_id' => (int) $account->user_id]);
         $url = (string) ($result['redirect_url'] ?? '');
         if (($result['result'] ?? '') !== 'success' || !str_starts_with($url, Settings::systemUrl())) {
             Accounts::log('Discord 登入失敗：' . mb_substr((string) ($result['message'] ?? '沒有取得登入網址'), 0, 150));

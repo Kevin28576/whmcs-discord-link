@@ -21,7 +21,7 @@ function discordlink_config()
     return [
         'name' => 'Discord 帳號連結',
         'description' => '讓客戶連結 Discord 帳號、用 Discord 登入，並依服務狀態自動給予或收回伺服器身分組。',
-        'version' => '1.1.5',
+        'version' => '1.1.6',
         'author' => 'Kevin28576',
         'language' => 'chinese',
         'fields' => [],
@@ -140,7 +140,7 @@ function discordlink_clientarea($vars)
         }
         if ($do === 'sync' && ($account = Accounts::find($clientId))) {
             if ((int) $account->synced_at > time() - 30) {
-                $back([false, '剛剛已更新過，請 30 秒後再試。']);
+                $back([true, '剛剛已更新過，30 秒後可以再更新一次。']);
             }
             Accounts::touch($clientId);
             Accounts::process(5);

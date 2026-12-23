@@ -12,7 +12,7 @@ class Messages
 
     public static function queue($clientId, $subject): void
     {
-        $subject = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $subject), ENT_QUOTES, 'UTF-8')) ?? '');
+        $subject = Accounts::plain(html_entity_decode(strip_tags((string) $subject), ENT_QUOTES, 'UTF-8'));
         if ($subject === '' || !Settings::hasBot() || !Settings::enabled('dm_enabled')) {
             return;
         }
@@ -45,8 +45,21 @@ class Messages
         }
     }
 
+    /** 客服單信件的主旨要保留 [Ticket ID: …] 供 WHMCS 辨識回信，私訊則改成中文並連到客服單列表。 */
+    public static function present(string $subject): array
+    {
+        if (preg_match('/^(.*?)\[Ticket ID: ([\w-]+)\]\s*(.*)$/uD', $subject, $m)) {
+            $title = trim(trim($m[1]) . ' ' . $m[3]);
+
+            return ["客服單 #{$m[2]}" . ($title === '' ? '' : "：{$title}"), 'supporttickets.php'];
+        }
+
+        return [$subject, 'clientarea.php?action=emails'];
+    }
+
     private static function send(string $discordId, string $subject): array
     {
+        [$title, $page] = self::present($subject);
         [$status, $channel] = Api::bot('POST', '/users/@me/channels', ['recipient_id' => $discordId]);
         if ($status !== 200) {
             return [$status, $channel];
@@ -54,8 +67,8 @@ class Messages
 
         return Api::bot('POST', "/channels/{$channel['id']}/messages", [
             'embeds' => [[
-                'title' => preg_replace('/([\\\\*_~`|>\[\]])/', '\\\\$1', $subject),
-                'url' => Settings::systemUrl() . 'clientarea.php?action=emails',
+                'title' => preg_replace('/([\\\\*_~`|>\[\]])/', '\\\\$1', $title),
+                'url' => Settings::systemUrl() . $page,
                 'description' => '完整內容已寄到你的信箱，也可以點標題到會員中心查看。',
                 'color' => 0x2FAFDF,
                 'footer' => ['text' => Settings::whmcs('CompanyName') . '　可在會員中心的「連結 Discord」關閉通知'],

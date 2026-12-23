@@ -28,7 +28,7 @@ namespace {
     error_reporting(E_ALL);
     set_error_handler(function ($n, $m, $f, $l) { throw new ErrorException($m, 0, $n, $f, $l); });
     $_SESSION = []; $GLOBALS['hooks'] = []; $GLOBALS['fired'] = []; $GLOBALS['log'] = [];
-    function localAPI($a, $v) { $GLOBALS['sso'] = $v; return ['result' => 'success', 'redirect_url' => 'https://example.test/oauth/singlesignon.php?t=1']; }
+    function localAPI($a, $v) { if ($a === 'CreateSsoToken' && isset($v['destination'])) return ['result' => 'error', 'message' => 'Invalid destination']; $GLOBALS['sso'] = $v; return ['result' => 'success', 'redirect_url' => 'https://example.test/oauth/singlesignon.php?t=1']; }
     function add_hook($h, $p, $f) { $GLOBALS['hooks'][$h][] = $f; }
     function run_hook($h, $v) { $GLOBALS['fired'][] = [$h, $v]; }
     function logActivity($t) { $GLOBALS['log'][] = $t; }
@@ -205,6 +205,8 @@ namespace {
 
     // 換伺服器
     discordlink_save(['guild_id' => '100000000000000099'] + $base); ok(Settings::get('customer_role') === '' && Settings::groupRoles() === [] && $acc()->roles === '[]', '換伺服器時清掉舊設定');
+    ok(DiscordLink\Messages::present('[Ticket ID: ABC-123456] 測試客服單') === ['客服單 #ABC-123456：測試客服單', 'supporttickets.php'] && DiscordLink\Messages::present('Re: [Ticket ID: ABC-123456] 測試')[0] === '客服單 #ABC-123456：Re: 測試' && DiscordLink\Messages::present('新帳單 #1')[0] === '新帳單 #1', '客服單私訊標題');
+    ok(Accounts::plain('大鼠🐭🎄') === '大鼠' && Accounts::plain('❤️ 小  明') === '❤ 小 明' && Accounts::plain('👨‍👩‍👧') === '' && Accounts::plain('Alex <i>') === 'Alex <i>', '移除無法儲存的表情符號');
     ok(Accounts::clientName((object) ['firstname' => '小明', 'lastname' => '王']) === '王小明' && Accounts::clientName((object) ['firstname' => 'Kevin', 'lastname' => 'Tai']) === 'Kevin Tai' && Accounts::clientName((object) ['firstname' => null, 'lastname' => null]) === '', '客戶姓名順序');
     if (($argv[1] ?? '') !== '') file_put_contents($argv[1], $html);
     echo 'PHP ' . PHP_VERSION . "，通過 {$pass}，失敗 {$fail}\n";
