@@ -122,7 +122,7 @@ class Admin
         foreach ($rows as $row) {
             $id = (int) $row->client_id;
             $dm = !$row->dm ? ['', '關閉'] : ($row->dm_blocked ? [' bad', '無法送達'] : [' ok', '開啟']);
-            echo '<tr><td>' . self::who($row) . "</td><td><a href=\"clientssummary.php?userid={$id}\">" . self::e(trim("{$row->firstname} {$row->lastname}") ?: "#{$id}") . '</a><div class="dl-soft">#' . $id . '　' . self::e($row->email) . '</div></td>'
+            echo '<tr><td>' . self::who($row) . "</td><td><a href=\"clientssummary.php?userid={$id}\">" . self::e(Accounts::clientName($row) ?: "#{$id}") . '</a><div class="dl-soft">#' . $id . '　' . self::e($row->email) . '</div></td>'
                 . '<td><span class="dl-tag' . ($row->in_guild ? ' ok">已加入' : '">未加入') . "</span></td><td><span class=\"dl-tag{$dm[0]}\">{$dm[1]}</span></td><td>" . date('Y-m-d H:i', (int) $row->linked_at) . '</td>'
                 . '<td>' . ($row->error !== '' ? '<span class="dl-tag bad">' . self::e($row->error) . '</span>' : ($row->synced_at ? '正常' : '等待同步')) . '</td><td style="white-space:nowrap">'
                 . self::button('sync', $id, '重新同步') . ' ' . self::button('unlink', $id, '取消連結', 'btn-default text-danger', '確定要取消這位客戶的連結嗎？') . '</td></tr>';

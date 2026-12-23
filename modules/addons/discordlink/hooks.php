@@ -109,7 +109,7 @@ add_hook('IntelligentSearch', 90, static function ($vars) {
         $rows = Capsule::connection()->select('SELECT a.client_id, a.discord_id, a.username, c.firstname, c.lastname, c.email FROM ' . Accounts::TABLE . ' a JOIN tblclients c ON c.id = a.client_id WHERE a.discord_id = ? OR a.username LIKE ? OR a.display_name LIKE ? ORDER BY a.client_id DESC LIMIT 10', [$term, $like, $like]);
         $e = fn ($text) => htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
 
-        return array_map(fn ($row) => ['title' => $e(trim("{$row->firstname} {$row->lastname}") ?: "#{$row->client_id}"), 'href' => 'clientssummary.php?userid=' . (int) $row->client_id, 'subTitle' => $e("{$row->email}　Discord：{$row->username}"), 'icon' => 'fab fa-discord'], $rows);
+        return array_map(fn ($row) => ['title' => $e(Accounts::clientName($row) ?: "#{$row->client_id}"), 'href' => 'clientssummary.php?userid=' . (int) $row->client_id, 'subTitle' => $e("{$row->email}　Discord：{$row->username}"), 'icon' => 'fab fa-discord'], $rows);
     } catch (Throwable $e) {
         return [];
     }

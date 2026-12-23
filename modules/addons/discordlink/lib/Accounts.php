@@ -15,6 +15,15 @@ class Accounts
 
     private static bool $scheduled = false;
 
+    /** 中文姓名以「姓名」相連，其他語言用「名 姓」。 */
+    public static function clientName(object $client): string
+    {
+        $first = trim((string) $client->firstname);
+        $last = trim((string) $client->lastname);
+
+        return preg_match('/^\p{Han}+$/u', $first) && preg_match('/^\p{Han}+$/u', $last) ? $last . $first : trim("{$first} {$last}");
+    }
+
     public static function find($clientId): ?object
     {
         return Capsule::connection()->select('SELECT * FROM ' . self::TABLE . ' WHERE client_id = ?', [(int) $clientId])[0] ?? null;

@@ -205,6 +205,7 @@ namespace {
 
     // 換伺服器
     discordlink_save(['guild_id' => '100000000000000099'] + $base); ok(Settings::get('customer_role') === '' && Settings::groupRoles() === [] && $acc()->roles === '[]', '換伺服器時清掉舊設定');
+    ok(Accounts::clientName((object) ['firstname' => '小明', 'lastname' => '王']) === '王小明' && Accounts::clientName((object) ['firstname' => 'Kevin', 'lastname' => 'Tai']) === 'Kevin Tai' && Accounts::clientName((object) ['firstname' => null, 'lastname' => null]) === '', '客戶姓名順序');
     if (($argv[1] ?? '') !== '') file_put_contents($argv[1], $html);
     echo 'PHP ' . PHP_VERSION . "，通過 {$pass}，失敗 {$fail}\n";
     Accounts::touch(0);
