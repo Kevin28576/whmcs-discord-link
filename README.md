@@ -62,3 +62,7 @@ rewrite ^/oauth2/discord/callback$ /oauth2/discord/callback.php last;
 `php tests/run.php`，以模擬的 Discord 執行，不會連到外部。需要 pdo_sqlite、mbstring、curl。
 
 WHMCS 與 Discord 為各自擁有者的商標，本專案與其沒有隸屬關係。
+
+## 授權
+
+採用 [MIT 授權](LICENSE)，可以自由使用、修改與散布，請保留原作者的著作權聲明。
