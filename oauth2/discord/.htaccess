@@ -1,0 +1,3 @@
+# 讓 /oauth2/discord/callback 不用加 .php
+RewriteEngine On
+RewriteRule ^callback$ callback.php [L]

@@ -1,0 +1,7 @@
+# 上傳用的壓縮檔
+*.zip
+
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
