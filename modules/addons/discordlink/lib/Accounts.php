@@ -146,7 +146,7 @@ class Accounts
         });
     }
 
-    /** 客戶應有的身分組：連結後的客戶身分組，加上使用中或暫停中服務所屬群組的身分組。 */
+    /** 客戶應有的身分組：連結後的客戶身分組，加上使用中服務所屬群組的身分組。 */
     public static function desiredRoles(int $clientId): array
     {
         $db = Capsule::connection();
@@ -157,7 +157,7 @@ class Accounts
         $roles = [Settings::get('customer_role')];
         $map = Settings::groupRoles();
         if ($map) {
-            foreach ($db->select("SELECT DISTINCT p.gid FROM tblhosting h JOIN tblproducts p ON p.id = h.packageid WHERE h.userid = ? AND h.domainstatus IN ('Active', 'Suspended')", [$clientId]) as $row) {
+            foreach ($db->select("SELECT DISTINCT p.gid FROM tblhosting h JOIN tblproducts p ON p.id = h.packageid WHERE h.userid = ? AND h.domainstatus = 'Active'", [$clientId]) as $row) {
                 $roles[] = $map[$row->gid] ?? '';
             }
         }

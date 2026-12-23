@@ -134,7 +134,8 @@ namespace {
 
     // 服務變動
     $db->exec("UPDATE tblhosting SET domainstatus = 'Active' WHERE id = 2"); $fire('AfterModuleCreate', ['params' => ['userid' => 7]]); Accounts::process(); ok($roles(U1) === [CUST, VPS, RUN], '開通後給身分組');
-    $db->exec("UPDATE tblhosting SET domainstatus = 'Suspended' WHERE id = 1"); $fire('AfterModuleSuspend', ['params' => ['userid' => 7]]); Accounts::process(); ok($roles(U1) === [CUST, VPS, RUN], '暫停時保留');
+    $db->exec("UPDATE tblhosting SET domainstatus = 'Suspended' WHERE id = 1"); $fire('AfterModuleSuspend', ['params' => ['userid' => 7]]); Accounts::process(); ok($roles(U1) === [CUST, RUN], '暫停時收回，其他使用中的服務保留');
+    $db->exec("UPDATE tblhosting SET domainstatus = 'Active' WHERE id = 1"); $fire('AfterModuleUnsuspend', ['params' => ['userid' => 7]]); Accounts::process(); ok($roles(U1) === [CUST, VPS, RUN], '恢復後加回');
     $members[U1][] = MANUAL; $db->exec("UPDATE tblhosting SET domainstatus = 'Terminated'"); $fire('AfterModuleTerminate', ['params' => ['userid' => 7]]); Accounts::process(); ok($roles(U1) === [CUST, MANUAL], '終止後收回，保留手動給的');
     $n = count($calls); Accounts::process(); ok(count($calls) === $n, '沒有變動時不連線');
     $members[U1][] = RUN; $sync(); ok(in_array(RUN, $members[U1], true), '手動給的同名身分組不收回');

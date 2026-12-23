@@ -158,7 +158,7 @@ class Admin
         foreach (Capsule::connection()->select('SELECT id, name FROM tblproductgroups ORDER BY `order`, id') as $group) {
             echo '<div class="dl-field"><label>' . self::e($group->name) . '</label><div>' . $select("group_role[{$group->id}]", (string) ($map[$group->id] ?? '')) . '</div></div>';
         }
-        echo '</div><p class="dl-soft">客戶有使用中或暫停中的服務時給予對應的身分組，全部終止後收回。只會收回由這裡給的，不影響手動給的身分組。</p><button type="submit" class="btn btn-primary">儲存身分組</button></form>';
+        echo '</div><p class="dl-soft">客戶有使用中的服務時給予對應的身分組，服務暫停或終止後收回，恢復後自動加回。只會收回由這裡給的，不影響手動給的身分組。</p><button type="submit" class="btn btn-primary">儲存身分組</button></form>';
     }
 
     private static function log(): void
