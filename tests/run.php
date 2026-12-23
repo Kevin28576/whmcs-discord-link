@@ -121,11 +121,21 @@ namespace {
     foreach ([['dl_state' => ['a'], 'dl_code' => 'good'], ['dl_code' => 'good'], []] as $bad) { $begin(); ok(!OAuth::finish(7, 9, $bad)[0], '格式錯誤'); }
     $q = $begin(); ok(str_contains(OAuth::finish(7, 9, ['dl_state' => $q['state'], 'dl_error' => 'access_denied'])[1], '取消'), '使用者取消');
     ok($calls === [] && !$acc(), '以上都不會連到 Discord');
+    // 會員中心側欄：按鈕要在底部，手機版收合時才看得到
+    $panel = function () use ($fire) {
+        $p = new class { public $body = ''; public $footer = ''; public $name = ''; function addChild($n, $o) { $this->name = $n; return $this; } function setBodyHtml($h) { $this->body = $h; return $this; } function setFooterHtml($h) { $this->footer = $h; return $this; } };
+        [$uid, $script] = [$_SESSION['uid'] ?? null, $_SERVER['SCRIPT_NAME'] ?? '']; $_SESSION['uid'] = 7; $_SERVER['SCRIPT_NAME'] = '/clientarea.php';
+        foreach ($GLOBALS['hooks']['ClientAreaSecondarySidebar'] as $h) $h($p);
+        $_SESSION['uid'] = $uid; $_SERVER['SCRIPT_NAME'] = $script;
+        return $p;
+    };
+    $p = $panel(); ok($p->name === 'discordlink' && str_contains($p->footer, '連結 Discord') && !str_contains($p->body, '<a '), '未連結的側欄');
     $q = $begin(); ok(!OAuth::finish(7, 9, ['dl_state' => $q['state'], 'dl_code' => 'bad'])[0] && !$acc(), '授權碼錯誤');
 
     // 連結
     $calls = []; $q = $begin(); $r = OAuth::finish(7, 9, ['dl_state' => $q['state'], 'dl_code' => 'good']);
     ok($r[0] && $acc()->discord_id === U1 && $acc()->in_guild == 1, '連結成功 ' . $r[1]);
+    $p = $panel(); ok(str_contains($p->footer, '管理連結') && str_contains($p->body, 'Alex &lt;i&gt;') && !str_contains($p->body, 'Alex <i>'), '已連結的側欄');
     ok($roles(U1) === [CUST, VPS], '只給使用中服務的身分組');
     ok(in_array('POST /oauth2/token/revoke', $calls, true) && !str_contains(json_encode($db->query('SELECT * FROM mod_discordlink_accounts')->fetchAll()), 'AT"'), '權杖已撤銷且沒有保存');
     ok($GLOBALS['fired'][0][0] === 'DiscordLinkConnected' && $GLOBALS['fired'][0][1]['userid'] === 7, '觸發通知事件');

@@ -21,7 +21,7 @@ function discordlink_config()
     return [
         'name' => 'Discord 帳號連結',
         'description' => '讓客戶連結 Discord 帳號、用 Discord 登入，並依服務狀態自動給予或收回伺服器身分組。',
-        'version' => '1.1.3',
+        'version' => '1.1.4',
         'author' => 'Kevin28576',
         'language' => 'chinese',
         'fields' => [],
