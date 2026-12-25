@@ -21,7 +21,7 @@ function discordlink_config()
     return [
         'name' => 'Discord 帳號連結',
         'description' => '讓客戶連結 Discord 帳號、用 Discord 登入，並依服務狀態自動給予或收回伺服器身分組。',
-        'version' => '1.1.6',
+        'version' => '1.2.0',
         'author' => 'Kevin28576',
         'language' => 'chinese',
         'fields' => [],
@@ -99,15 +99,16 @@ function discordlink_clientarea($vars)
     $callback = isset($_GET['dl_state']) || isset($_GET['dl_error']);
     if ($post && ($_POST['do'] ?? '') === 'login' && Settings::ready() && Settings::enabled('login_enabled')) {
         check_token();
-        header('Location: ' . OAuth::startLogin(), true, 303);
+        header('Location: ' . OAuth::startLogin($_POST['return'] ?? ''), true, 303);
         exit;
     }
     if ($callback && OAuth::isLogin()) {
+        $return = OAuth::returnUrl();
         [$ok, $result] = Settings::ready() && Settings::enabled('login_enabled') ? OAuth::finish(0, 0, $_GET) : [false, '目前無法使用 Discord 登入。'];
         if (!$ok) {
             $_SESSION['discordlink_login'] = $result;
         }
-        header('Location: ' . ($ok ? $result : 'index.php?rp=/login'), true, 303);
+        header('Location: ' . ($ok ? $result : ($return ?: 'index.php?rp=/login')), true, 303);
         exit;
     }
     if (!$clientId) {

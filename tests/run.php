@@ -28,7 +28,7 @@ namespace {
     error_reporting(E_ALL);
     set_error_handler(function ($n, $m, $f, $l) { throw new ErrorException($m, 0, $n, $f, $l); });
     $_SESSION = []; $GLOBALS['hooks'] = []; $GLOBALS['fired'] = []; $GLOBALS['log'] = [];
-    function localAPI($a, $v) { if ($a === 'CreateSsoToken' && isset($v['destination'])) return ['result' => 'error', 'message' => 'Invalid destination']; $GLOBALS['sso'] = $v; return ['result' => 'success', 'redirect_url' => 'https://example.test/oauth/singlesignon.php?t=1']; }
+    function localAPI($a, $v) { if ($a === 'CreateSsoToken' && isset($v['destination']) && ($v['destination'] !== 'sso:custom_redirect' || empty($GLOBALS['ssoCustom']))) return ['result' => 'error', 'message' => 'Invalid destination']; $GLOBALS['sso'] = $v; return ['result' => 'success', 'redirect_url' => 'https://example.test/oauth/singlesignon.php?t=1']; }
     function add_hook($h, $p, $f) { $GLOBALS['hooks'][$h][] = $f; }
     function run_hook($h, $v) { $GLOBALS['fired'][] = [$h, $v]; }
     function logActivity($t) { $GLOBALS['log'][] = $t; }
@@ -194,6 +194,18 @@ namespace {
     $db->exec("UPDATE tblusers SET second_factor = 'totp'"); ok(!$login()[0], '兩步驟驗證不可繞過'); $db->exec("UPDATE tblusers SET second_factor = ''");
     $db->exec("UPDATE tblclients SET status = 'Closed'"); ok(!$login()[0], '已關閉的帳號不能登入'); $db->exec("UPDATE tblclients SET status = 'Active'");
     $db->exec('UPDATE mod_discordlink_accounts SET allow_login = 0'); ok(!$login()[0], '客戶關閉 Discord 登入'); $db->exec('UPDATE mod_discordlink_accounts SET allow_login = 1');
+    // 從授權頁登入：成功與失敗都回到原本的授權頁
+    $auth = '/oauth/authorize.php?response_type=code&client_id=.ab12&redirect_uri=https%3A%2F%2Fhelp.test%2Fcb&scope=openid%20email&state=S1&nonce=N1'; $clean = 'oauth/authorize.php?client_id=.ab12&response_type=code&scope=openid%20email&redirect_uri=https%3A%2F%2Fhelp.test%2Fcb&state=S1&nonce=N1';
+    ok(OAuth::authorizePath($auth) === $clean && OAuth::authorizePath(htmlspecialchars($auth)) === $clean && OAuth::authorizePath($auth . '&evil=1&state[]=x') !== $auth, '授權頁網址重新組合');
+    foreach (['https://evil.test' . $auth, '/' . $auth, '//evil.test/oauth/authorize.php?client_id=a&redirect_uri=b', '/oauth/authorize.php', '/oauth/authorize.php?client_id=a', '/clientarea.php?client_id=a&redirect_uri=b', "/oauth/authorize.php?client_id=a&redirect_uri=b%0d%0aX:y", ['x'], null] as $bad) ok(OAuth::authorizePath($bad) === '', '不接受 ' . json_encode($bad));
+    $from = function ($code = 'good', $extra = []) use ($auth) { parse_str(parse_url(OAuth::startLogin($auth), PHP_URL_QUERY), $q); $to = OAuth::returnUrl(); return [$to, OAuth::finish(0, 0, $extra + ['dl_state' => $q['state'], 'dl_code' => $code]), $q['state']]; };
+    $ssoCustom = true; $r = $from(); ok($r[0] === "https://example.test/$clean" && $r[1][0] && $GLOBALS['sso'] === ['client_id' => 7, 'user_id' => 9, 'destination' => 'sso:custom_redirect', 'sso_redirect_path' => $clean], '登入後前往授權頁');
+    ok(!isset($_SESSION[OAuth::SESSION]) && OAuth::returnUrl() === '' && !OAuth::finish(0, 0, ['dl_state' => $r[2], 'dl_code' => 'good'])[0], '用過就刪除');
+    $ssoCustom = false; $r = $from(); ok($r[1][0] && !isset($GLOBALS['sso']['destination']), '不支援指定頁面時改到首頁'); $ssoCustom = true;
+    $db->exec("UPDATE tblusers SET second_factor = 'totp'"); $r = $from(); ok($r[0] !== '' && !$r[1][0] && str_contains($r[1][1], '兩步驟'), '兩步驟驗證時留在授權頁'); $db->exec("UPDATE tblusers SET second_factor = ''");
+    $r = $from('', ['dl_error' => 'access_denied']); ok($r[0] !== '' && !$r[1][0] && str_contains($r[1][1], '取消'), '取消時留在授權頁');
+    OAuth::startLogin($auth); $s = $_SESSION[OAuth::SESSION]['state']; $_SESSION[OAuth::SESSION]['expires'] = time() - 1; ok(!OAuth::finish(0, 0, ['dl_state' => $s, 'dl_code' => 'good'])[0], '授權頁登入逾時');
+    $login(); ok(!isset($GLOBALS['sso']['destination']), '平常登入不變');
     $oauthUser = ['id' => U2]; ok(!$login()[0], '未連結的 Discord 不能登入');
 
     // 私訊

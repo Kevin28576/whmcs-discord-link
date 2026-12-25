@@ -9,11 +9,11 @@ class OAuth
 {
     const SESSION = 'discordlink_oauth';
 
-    public static function start(int $clientId, int $userId, bool $join): string
+    public static function start(int $clientId, int $userId, bool $join, string $return = ''): string
     {
         $join = $join && Settings::hasBot();
         $state = bin2hex(random_bytes(24));
-        $_SESSION[self::SESSION] = ['state' => $state, 'client' => $clientId, 'user' => $userId, 'join' => $join, 'expires' => time() + 600];
+        $_SESSION[self::SESSION] = ['state' => $state, 'client' => $clientId, 'user' => $userId, 'join' => $join, 'return' => $return, 'expires' => time() + 600];
 
         return 'https://discord.com/oauth2/authorize?' . http_build_query([
             'response_type' => 'code',
@@ -25,10 +25,38 @@ class OAuth
         ], '', '&', PHP_QUERY_RFC3986);
     }
 
-    /** 以 Discord 登入，還沒有客戶身分，因此客戶與使用者都是 0。 */
-    public static function startLogin(): string
+    /** 以 Discord 登入，還沒有客戶身分，因此客戶與使用者都是 0。$return 是登入後要回到的授權頁。 */
+    public static function startLogin($return = ''): string
     {
-        return self::start(0, 0, false);
+        return self::start(0, 0, false, self::authorizePath($return));
+    }
+
+    /** 這次登入要回到的授權頁，沒有時是空字串。 */
+    public static function returnUrl(): string
+    {
+        $path = $_SESSION[self::SESSION]['return'] ?? '';
+
+        return is_string($path) && $path !== '' ? Settings::systemUrl() . $path : '';
+    }
+
+    /** 只接受本站的 oauth/authorize.php，並用允許的參數重新組成相對路徑；其他一律回傳空字串。 */
+    public static function authorizePath($url): string
+    {
+        // WHMCS 會先把 & 轉成 &amp;
+        $url = is_string($url) ? html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8') : '';
+        $prefix = rtrim((string) parse_url(Settings::systemUrl(), PHP_URL_PATH), '/') . '/oauth/authorize.php?';
+        if (!str_starts_with($url, $prefix) || strlen($url) > 2000) {
+            return '';
+        }
+        parse_str(substr($url, strlen($prefix)), $given);
+        $query = [];
+        foreach (['client_id', 'response_type', 'scope', 'redirect_uri', 'state', 'nonce'] as $name) {
+            if (isset($given[$name]) && is_string($given[$name]) && !preg_match('/[\x00-\x1f\x7f]/', $given[$name])) {
+                $query[$name] = $given[$name];
+            }
+        }
+
+        return isset($query['client_id'], $query['redirect_uri']) ? 'oauth/authorize.php?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '';
     }
 
     public static function isLogin(): bool
@@ -66,7 +94,7 @@ class OAuth
                 return [false, '無法取得 Discord 帳號資料，請稍後再試。'];
             }
             if ($clientId === 0) {
-                return self::login((string) $user['id']);
+                return self::login((string) $user['id'], (string) ($saved['return'] ?? ''));
             }
             if (!Accounts::link($clientId, $user, $userId)) {
                 return [false, '這個 Discord 帳號已連結到其他客戶帳號。請先在該帳號取消連結，或開立客服單由我們協助。'];
@@ -85,7 +113,7 @@ class OAuth
     }
 
     /** 只有已連結、仍是帳號擁有者，而且沒有使用兩步驟驗證的使用者可以登入。 */
-    private static function login(string $discordId): array
+    private static function login(string $discordId, string $return): array
     {
         $account = Accounts::owner($discordId);
         if (!$account) {
@@ -99,7 +127,11 @@ class OAuth
             return [false, '你的帳號已開啟兩步驟驗證，請使用 Email 和密碼登入。'];
         }
         // 不指定 destination 時會進會員中心首頁。
-        $result = \localAPI('CreateSsoToken', ['client_id' => (int) $account->client_id, 'user_id' => (int) $account->user_id]);
+        $who = ['client_id' => (int) $account->client_id, 'user_id' => (int) $account->user_id];
+        $result = $return === '' ? [] : \localAPI('CreateSsoToken', $who + ['destination' => 'sso:custom_redirect', 'sso_redirect_path' => $return]);
+        if (($result['result'] ?? '') !== 'success') {
+            $result = \localAPI('CreateSsoToken', $who);
+        }
         $url = (string) ($result['redirect_url'] ?? '');
         if (($result['result'] ?? '') !== 'success' || !str_starts_with($url, Settings::systemUrl())) {
             Accounts::log('Discord 登入失敗：' . mb_substr((string) ($result['message'] ?? '沒有取得登入網址'), 0, 150));
