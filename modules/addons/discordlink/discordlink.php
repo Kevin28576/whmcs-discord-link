@@ -104,7 +104,7 @@ function discordlink_clientarea($vars)
     }
     if ($callback && OAuth::isLogin()) {
         $return = OAuth::returnUrl();
-        [$ok, $result] = Settings::ready() && Settings::enabled('login_enabled') ? OAuth::finish(0, 0, $_GET) : [false, '目前無法使用 Discord 登入。'];
+        [$ok, $result] = Settings::ready() && Settings::enabled('login_enabled') ? OAuth::finish(0, 0, $_GET) : [false, '無法使用 Discord 登入。'];
         if (!$ok) {
             $_SESSION['discordlink_login'] = $result;
         }
@@ -121,7 +121,7 @@ function discordlink_clientarea($vars)
         exit;
     };
     if ($callback) {
-        $back($blocked === '' && Settings::ready() ? OAuth::finish($clientId, $userId, $_GET) : [false, '目前無法連結 Discord 帳號。']);
+        $back($blocked === '' && Settings::ready() ? OAuth::finish($clientId, $userId, $_GET) : [false, '無法連結 Discord 帳號。']);
     }
     if ($post && $blocked === '') {
         check_token();
@@ -133,7 +133,7 @@ function discordlink_clientarea($vars)
         if ($do === 'disconnect') {
             $done = Accounts::unlink($clientId);
             Accounts::process(5);
-            $back([$done, $done ? '已取消連結。' : '目前沒有連結的帳號。']);
+            $back([$done, $done ? '已取消連結。' : '沒有已連結的帳號。']);
         }
         if ($do === 'preferences' && Accounts::find($clientId)) {
             Capsule::connection()->update('UPDATE ' . Accounts::TABLE . ' SET dm = ?, dm_blocked = 0, allow_login = ? WHERE client_id = ?', [empty($_POST['dm']) ? 0 : 1, empty($_POST['login']) ? 0 : 1, $clientId]);
@@ -141,7 +141,7 @@ function discordlink_clientarea($vars)
         }
         if ($do === 'sync' && ($account = Accounts::find($clientId))) {
             if ((int) $account->synced_at > time() - 30) {
-                $back([true, '剛剛已更新過，30 秒後可以再更新一次。']);
+                $back([true, '剛才已更新，請於 30 秒後再試。']);
             }
             Accounts::touch($clientId);
             Accounts::process(5);
@@ -218,7 +218,7 @@ function discordlink_save_roles(array $post): array
 {
     $roles = Settings::hasBot() ? Guild::inspect()['roles'] : [];
     if (!$roles) {
-        return ['讀不到伺服器的身分組，沒有儲存。'];
+        return ['無法取得伺服器的身分組，設定未儲存。'];
     }
     $errors = [];
     $before = [Settings::get('customer_role'), Settings::groupRoles()];

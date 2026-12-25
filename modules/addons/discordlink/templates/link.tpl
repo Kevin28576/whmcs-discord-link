@@ -19,7 +19,7 @@
                 {if $dlAccount.inGuild}
                     <p class="mb-4">你已加入我們的 Discord 伺服器，身分組會依你的服務自動更新。</p>
                 {else}
-                    <p class="mb-4">你還沒加入我們的 Discord 伺服器。加入後按「更新狀態」，就會取得對應的身分組。</p>
+                    <p class="mb-4">你尚未加入我們的 Discord 伺服器。加入後點選「更新狀態」，即可取得身分組。</p>
                 {/if}
             {/if}
 
@@ -30,7 +30,7 @@
                     {if $dlLogin}
                         <div class="form-check mb-2">
                             <input class="form-check-input" type="checkbox" name="login" value="1" id="dlLogin"{if $dlAccount.login} checked{/if}>
-                            <label class="form-check-label" for="dlLogin">允許使用這個 Discord 帳號登入會員中心</label>
+                            <label class="form-check-label" for="dlLogin">允許使用此 Discord 帳號登入客戶中心</label>
                         </div>
                     {elseif $dlAccount.login}
                         <input type="hidden" name="login" value="1">
@@ -38,9 +38,9 @@
                     {if $dlDm}
                         <div class="form-check mb-2">
                             <input class="form-check-input" type="checkbox" name="dm" value="1" id="dlDm"{if $dlAccount.dm} checked{/if}>
-                            <label class="form-check-label" for="dlDm">有新信件時，用 Discord 私訊通知我</label>
-                            <small class="text-muted d-block">私訊只會顯示信件主旨，完整內容仍寄到你的信箱。需要先加入我們的 Discord 伺服器。</small>
-                            {if $dlAccount.dmBlocked}<small class="text-danger d-block">上次的私訊無法送達，請在 Discord 允許來自伺服器成員的私訊，再重新儲存。</small>{/if}
+                            <label class="form-check-label" for="dlDm">有新信件時，以 Discord 私訊通知我</label>
+                            <small class="text-muted d-block">私訊僅顯示信件主旨，完整內容仍寄至你的信箱。須加入我們的 Discord 伺服器才能收到私訊。</small>
+                            {if $dlAccount.dmBlocked}<small class="text-danger d-block">上次的私訊未送達。請在 Discord 允許來自伺服器成員的私訊，再點選「儲存」。</small>{/if}
                         </div>
                     {elseif $dlAccount.dm}
                         <input type="hidden" name="dm" value="1">
@@ -65,18 +65,18 @@
                     <input type="hidden" name="do" value="connect">
                     <button type="submit" class="btn btn-default">改連其他帳號</button>
                 </form>
-                <form method="post" action="{$dlUrl|escape}" class="d-inline-block mb-2" onsubmit="return confirm('確定要取消連結嗎？透過連結取得的身分組會一併收回。')">
+                <form method="post" action="{$dlUrl|escape}" class="d-inline-block mb-2" onsubmit="return confirm('確定要取消連結嗎？透過連結取得的身分組將一併移除。')">
                     {$dlToken}
                     <input type="hidden" name="do" value="disconnect">
                     <button type="submit" class="btn btn-default">取消連結</button>
                 </form>
             {/if}
         {elseif !$dlReady}
-            <p class="mb-0">Discord 帳號連結目前未開放。</p>
+            <p class="mb-0">Discord 帳號連結尚未開放。</p>
         {else}
             <h3 class="card-title h5 mb-3">連結你的 Discord 帳號</h3>
-            <p>連結後，客服能在 Discord 上確認你的客戶身分{if $dlGuild}，你也會在我們的伺服器取得對應的身分組{/if}{if $dlLogin}，之後也能用 Discord 登入會員中心{/if}。</p>
-            <p class="text-muted">我們只會取得你的 Discord ID、名稱與頭像，不會取得 Email、好友名單或訊息。你可以隨時回到這裡取消連結。</p>
+            <p>連結後，客服可在 Discord 確認你的客戶身分{if $dlGuild}，你也會取得伺服器的客戶身分組{/if}{if $dlLogin}，並可使用 Discord 登入客戶中心{/if}。</p>
+            <p class="text-muted">我們只會取得你的 Discord ID、名稱和頭像，不會取得 Email、好友名單或訊息。你可以隨時在此頁取消連結。</p>
 
             {if $dlBlocked == ''}
                 <form method="post" action="{$dlUrl|escape}" class="mt-4">
@@ -94,7 +94,7 @@
         {/if}
 
         {if $dlBlocked == 'admin'}
-            <p class="text-muted mt-3 mb-0">你目前以管理員身分檢視，無法連結或取消連結。</p>
+            <p class="text-muted mt-3 mb-0">你正以管理員身分檢視，無法連結或取消連結。</p>
         {elseif $dlBlocked == 'owner'}
             <p class="text-muted mt-3 mb-0">只有帳號擁有者可以連結或取消連結。</p>
         {/if}

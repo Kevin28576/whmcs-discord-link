@@ -71,14 +71,14 @@ class OAuth
         unset($_SESSION[self::SESSION]);
         $state = $query['dl_state'] ?? '';
         if (!is_array($saved) || !is_string($state) || !hash_equals($saved['state'], $state) || $saved['client'] !== $clientId || $saved['user'] !== $userId || $saved['expires'] < time()) {
-            return [false, '連結已逾時，請重新操作一次。'];
+            return [false, '連結已逾時，請重新操作。'];
         }
         if (!empty($query['dl_error'])) {
-            return [false, $query['dl_error'] === 'access_denied' ? '你已取消授權。' : 'Discord 沒有完成授權，請再試一次。'];
+            return [false, $query['dl_error'] === 'access_denied' ? '你已取消授權。' : 'Discord 授權未完成，請再試一次。'];
         }
         $code = $query['dl_code'] ?? '';
         if (!is_string($code) || $code === '') {
-            return [false, 'Discord 沒有完成授權，請再試一次。'];
+            return [false, 'Discord 授權未完成，請再試一次。'];
         }
 
         [$status, $token] = Api::oauth('/oauth2/token', ['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => Settings::redirectUri()]);
@@ -86,18 +86,18 @@ class OAuth
         if ($status !== 200 || $access === '') {
             Accounts::log("Discord 授權失敗，HTTP {$status}：" . preg_replace('/[^\w ]/', '', mb_substr((string) ($token['error'] ?? ''), 0, 60)));
 
-            return [false, '目前無法完成授權，請稍後再試。如果持續發生，請開立客服單告訴我們。'];
+            return [false, 'Discord 授權失敗，請稍後再試。若持續發生，請開客服單。'];
         }
         try {
             [$status, $user] = Api::user('/users/@me', $access);
             if ($status !== 200 || !preg_match('/^\d{15,22}$/D', (string) ($user['id'] ?? '')) || !empty($user['bot'])) {
-                return [false, '無法取得 Discord 帳號資料，請稍後再試。'];
+                return [false, '無法取得你的 Discord 帳號資料，請稍後再試。'];
             }
             if ($clientId === 0) {
                 return self::login((string) $user['id'], (string) ($saved['return'] ?? ''));
             }
             if (!Accounts::link($clientId, $user, $userId)) {
-                return [false, '這個 Discord 帳號已連結到其他客戶帳號。請先在該帳號取消連結，或開立客服單由我們協助。'];
+                return [false, '這個 Discord 帳號已連結其他客戶帳號。請先在該帳號取消連結，或開客服單處理。'];
             }
             $scopes = explode(' ', (string) ($token['scope'] ?? ''));
             if ($saved['join'] && in_array('guilds.join', $scopes, true)) {
@@ -117,14 +117,14 @@ class OAuth
     {
         $account = Accounts::owner($discordId);
         if (!$account) {
-            return [false, '這個 Discord 還沒有連結客戶帳號。請先用 Email 登入，再到帳號選單的「連結 Discord」完成連結。'];
+            return [false, '這個 Discord 帳號尚未連結客戶帳號。請先以 Email 登入，再從帳號選單的「連結 Discord」完成連結。'];
         }
         $row = Capsule::connection()->select('SELECT c.status, u.second_factor FROM tblclients c JOIN tblusers_clients uc ON uc.client_id = c.id AND uc.owner = 1 JOIN tblusers u ON u.id = uc.auth_user_id WHERE c.id = ? AND u.id = ?', [(int) $account->client_id, (int) $account->user_id])[0] ?? null;
         if (!$row || $row->status === 'Closed' || !$account->allow_login) {
             return [false, '這個帳號無法使用 Discord 登入，請改用 Email 和密碼。'];
         }
         if ((string) $row->second_factor !== '') {
-            return [false, '你的帳號已開啟兩步驟驗證，請使用 Email 和密碼登入。'];
+            return [false, '你的帳號已啟用兩步驟驗證，請使用 Email 和密碼登入。'];
         }
         // 不指定 destination 時會進會員中心首頁。
         $who = ['client_id' => (int) $account->client_id, 'user_id' => (int) $account->user_id];
@@ -136,7 +136,7 @@ class OAuth
         if (($result['result'] ?? '') !== 'success' || !str_starts_with($url, Settings::systemUrl())) {
             Accounts::log('Discord 登入失敗：' . mb_substr((string) ($result['message'] ?? '沒有取得登入網址'), 0, 150));
 
-            return [false, '目前無法使用 Discord 登入，請改用 Email 和密碼。'];
+            return [false, '無法使用 Discord 登入，請改用 Email 和密碼。'];
         }
         Accounts::record('login', (int) $account->client_id, $discordId);
 

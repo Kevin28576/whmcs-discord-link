@@ -65,7 +65,7 @@ add_hook('ClientAreaSecondarySidebar', 90, static function ($sidebar): void {
         $account = Accounts::find($clientId);
         $body = $account
             ? '<div class="d-flex align-items-center"><img src="' . $e(Accounts::avatar($account)) . '" alt="" width="36" height="36" class="rounded-circle mr-2" referrerpolicy="no-referrer"><div style="min-width:0"><strong class="d-block text-truncate">' . $e($account->display_name ?: $account->username) . '</strong><small class="text-muted">' . $e($account->username) . '</small></div></div>'
-            : '<p class="small text-muted m-0">連結後可取得伺服器身分組，客服也能確認你的客戶身分。</p>';
+            : '<p class="small text-muted m-0">連結後可取得伺服器的客戶身分組，客服也能確認你的客戶身分。</p>';
         // 按鈕放在底部：手機版側欄會收合內容，只有底部會一直顯示
         $button = $account
             ? '<a href="index.php?m=discordlink" class="btn btn-default btn-sm btn-block m-0">管理連結</a>'

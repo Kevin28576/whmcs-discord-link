@@ -69,9 +69,9 @@ class Messages
             'embeds' => [[
                 'title' => preg_replace('/([\\\\*_~`|>\[\]])/', '\\\\$1', $title),
                 'url' => Settings::systemUrl() . $page,
-                'description' => '完整內容已寄到你的信箱，也可以點標題到會員中心查看。',
+                'description' => '完整內容已寄至你的信箱，亦可點選標題前往客戶中心查看。',
                 'color' => 0x2FAFDF,
-                'footer' => ['text' => Settings::whmcs('CompanyName') . '　可在會員中心的「連結 Discord」關閉通知'],
+                'footer' => ['text' => Settings::whmcs('CompanyName') . '　若不想收到通知，可在客戶中心的「連結 Discord」關閉'],
             ]],
             'allowed_mentions' => ['parse' => []],
         ]);
